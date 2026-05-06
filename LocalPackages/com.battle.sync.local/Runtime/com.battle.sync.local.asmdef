@@ -1,0 +1,20 @@
+{
+    "name": "Battle.Sync.Local",
+    "rootNamespace": "Battle.Sync.Local",
+    "references": [
+        "Battle.Core",
+        "Battle.Combat.Buff",
+        "Battle.Combat.Skill",
+        "Unity.Entities",
+        "Unity.Collections"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,14 @@
+{
+  "name": "com.battle.sync.local",
+  "version": "1.0.0",
+  "displayName": "Battle SDK - Sync Local",
+  "description": "LocalSyncModule: drives the deterministic tick loop for single-machine battles.",
+  "unity": "2022.3",
+  "dependencies": {
+    "com.battle.core": "1.0.0",
+    "com.battle.combat.buff": "1.0.0",
+    "com.battle.combat.skill": "1.0.0",
+    "com.unity.entities": "1.4.5",
+    "com.unity.collections": "2.5.4"
+  }
+}

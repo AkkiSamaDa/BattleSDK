@@ -1,0 +1,15 @@
+{
+    "name": "Battle.Input.UnityInput",
+    "rootNamespace": "Battle.Input.UnityInput",
+    "references": [
+        "Battle.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

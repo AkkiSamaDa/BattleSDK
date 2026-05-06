@@ -1,0 +1,27 @@
+{
+    "name": "BattleSandbox",
+    "rootNamespace": "BattleSandbox",
+    "references": [
+        "Battle.Core",
+        "Battle.Sync.Local",
+        "Battle.ECS.Movement",
+        "Battle.Combat.Attribute",
+        "Battle.Combat.Skill",
+        "Battle.Combat.Buff",
+        "Battle.Combat.Hitbox",
+        "Battle.Input.UnityInput",
+        "Battle.Presentation.ViewBridge",
+        "Battle.Tools.Debugger",
+        "Unity.Entities",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

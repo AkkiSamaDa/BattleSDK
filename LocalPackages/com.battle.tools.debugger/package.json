@@ -1,0 +1,13 @@
+{
+  "name": "com.battle.tools.debugger",
+  "version": "0.1.0",
+  "displayName": "Battle Tools Debugger",
+  "description": "In-game IMGUI debug panel and per-tick console logging for BattleSDK simulations.",
+  "unity": "2022.3",
+  "dependencies": {
+    "com.battle.core": "1.0.0",
+    "com.battle.combat.attribute": "1.0.0",
+    "com.unity.entities": "1.4.5",
+    "com.unity.collections": "2.5.1"
+  }
+}
