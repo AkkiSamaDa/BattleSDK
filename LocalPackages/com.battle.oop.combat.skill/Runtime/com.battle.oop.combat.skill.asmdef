@@ -1,0 +1,19 @@
+{
+    "name": "Battle.Oop.Combat.Skill",
+    "rootNamespace": "Battle.Oop.Combat.Skill",
+    "references": [
+        "Battle.Abstractions",
+        "Battle.Oop.Core",
+        "Battle.Oop.Movement",
+        "Battle.Oop.Combat.Hitbox"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

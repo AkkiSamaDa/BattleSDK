@@ -1,0 +1,21 @@
+{
+    "name": "Battle.Dots.Movement",
+    "rootNamespace": "Battle.Dots.Movement",
+    "references": [
+        "Battle.Abstractions",
+        "Battle.Dots.Core",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Entities",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

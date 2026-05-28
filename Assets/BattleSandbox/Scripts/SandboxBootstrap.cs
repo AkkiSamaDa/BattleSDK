@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Unity.Entities;
 using Battle.Core;
+using Battle.Dots;
 using Battle.Sync.Local;
 using Battle.ECS.Movement;
 using Battle.Combat.Attribute;
@@ -107,7 +108,7 @@ namespace BattleSandbox
         // Creates player + enemy entities with all standard components.
         private void SpawnTestEntity()
         {
-            var em = _session.World.GetEntityManager();
+            var em = ((IDotsBattleWorld)_session.World).GetEntityManager();
 
             _playerEntity = em.CreateEntity(
                 typeof(EntityIdentityComponent),
@@ -146,7 +147,7 @@ namespace BattleSandbox
         // Reads entity state from ECS and forwards to SandboxViewBridge for OnGUI.
         private void RefreshView()
         {
-            var em = _session.World.GetEntityManager();
+            var em = ((IDotsBattleWorld)_session.World).GetEntityManager();
 
             if (em.Exists(_playerEntity))
             {

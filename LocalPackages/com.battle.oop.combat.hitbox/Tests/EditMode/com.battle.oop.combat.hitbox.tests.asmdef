@@ -1,0 +1,26 @@
+{
+    "name": "Battle.Oop.Combat.Hitbox.Tests",
+    "rootNamespace": "Battle.Oop.Combat.Hitbox.Tests",
+    "references": [
+        "Battle.Abstractions",
+        "Battle.Oop.Core",
+        "Battle.Oop.Movement",
+        "Battle.Oop.Combat.Attribute",
+        "Battle.Oop.Combat.Hitbox"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

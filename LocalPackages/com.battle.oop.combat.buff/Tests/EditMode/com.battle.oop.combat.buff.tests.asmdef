@@ -1,0 +1,24 @@
+{
+    "name": "Battle.Oop.Combat.Buff.Tests",
+    "rootNamespace": "Battle.Oop.Combat.Buff.Tests",
+    "references": [
+        "Battle.Abstractions",
+        "Battle.Oop.Core",
+        "Battle.Oop.Combat.Buff"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

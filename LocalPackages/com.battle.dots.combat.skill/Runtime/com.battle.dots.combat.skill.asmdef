@@ -1,0 +1,22 @@
+{
+    "name": "Battle.Dots.Combat.Skill",
+    "rootNamespace": "Battle.Dots.Combat.Skill",
+    "references": [
+        "Battle.Abstractions",
+        "Battle.Dots.Core",
+        "Battle.Dots.Movement",
+        "Battle.Dots.Combat.Hitbox",
+        "Unity.Entities",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

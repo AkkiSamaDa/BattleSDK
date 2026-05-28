@@ -2,23 +2,21 @@ using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
 using Battle.Core;
+using Battle.Dots;
 using Battle.Combat.Buff;
 using Battle.Combat.Skill;
 
 namespace Battle.Sync.Local
 {
-    // IBattleQuery implementation backed by DOTS EntityManager.
-    // Created once per session by LocalSyncModule; tick is updated before each OnAfterTick call.
-    // Safe to read during ITickObserver callbacks; do not cache beyond the callback lifetime.
-    internal sealed class BattleQueryImpl : IBattleQuery, System.IDisposable
+    internal sealed class BattleQueryImpl : IDotsBattleQuery, System.IDisposable
     {
-        private readonly IBattleWorld _world;
+        private readonly IDotsBattleWorld _world;
         private readonly EntityQuery  _identityQuery;
         private int _tick;
 
         public int CurrentTick => _tick;
 
-        internal BattleQueryImpl(IBattleWorld world)
+        internal BattleQueryImpl(IDotsBattleWorld world)
         {
             _world         = world;
             _identityQuery = world.GetEntityManager()
@@ -68,7 +66,7 @@ namespace Battle.Sync.Local
             for (int i = 0; i < buf.Length; i++)
                 result.Add(new BuffSlotSnapshot
                 {
-                    BuffId         = buf[i].BuffId,
+                    BuffId        = buf[i].BuffId,
                     StackCount    = buf[i].StackCount,
                     RemainingTime = buf[i].RemainingTime,
                 });

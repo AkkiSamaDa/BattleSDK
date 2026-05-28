@@ -1,0 +1,594 @@
+╭─── Claude Code v2.1.123 ─────────────────────────────────────────────────────╮
+│                                  │ What's new                                │
+│           Welcome back!          │ Fixed OAuth authentication failing with … │
+│                                  │ Added `ANTHROPIC_BEDROCK_SERVICE_TIER` e… │
+│             ▗ ▗   ▖ ▖            │ Pasting a PR URL into the `/resume` sear… │
+│                                  │ /release-notes for more                   │
+│               ▘▘ ▝▝              │                                           │
+│                                  │                                           │
+│   Opus 4.6 · API Usage Billing   │                                           │
+│           ~/BattleSDK            │                                           │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+❯ 读下项目和unity_battle_sdk_design_v3、battle_sdk_implementation_plan_v1这两个 
+  文档                                                                          
+
+⏺ Let me read the project structure and those two documents.
+
+  Searched for 4 patterns (ctrl+o to expand)
+
+⏺ 这两个文档不在项目目录中。让我扩大搜索范围看看是否在其他位置。
+
+  Searched for 2 patterns (ctrl+o to expand)
+
+⏺ 找到了，文档在 ~/Documents/ 目录下。让我读取这两个文件。
+
+  Read 2 files (ctrl+o to expand)
+
+⏺ 现在让我看一下项目中已有的代码实现进度。
+
+  Searched for 2 patterns (ctrl+o to expand)
+
+⏺ 两份文档已读完，项目结构也已了解。以下是总结：
+
+  ---
+  文档概览
+
+  1. unity_battle_sdk_design_v3.md — 架构设计文档
+
+  定位：轻量 Core + 可插拔模块的战斗仿真 SDK。
+
+  关键技术决策（已锁定）：
+  - ECS：Unity DOTS Entities 1.x + Burst + Jobs
+  - 数值类型：内置 fp（Q31.32 定点数），保证仿真确定性
+  - 包结构：多 UPM 包，模块独立版本化
+  - 帧率解耦：仿真 20Hz + 渲染插值 60fps+
+  - 线程模型：仿真主线程，网络通过 ConcurrentQueue 桥接
+
+  架构分层：Business → Project Adapter → Module Layer → Battle.Core
+
+  v1 首发模块：core / sync.local / ecs.movement /
+  combat(attribute+skill+buff+hitbox) / input.unityinput /
+  presentation.viewbridge / tools.debugger
+
+  ---
+  2. battle_sdk_implementation_plan_v1.md — 实现计划
+
+  工程环境：Unity 2022.3.62f1 + Entities 1.4.5，包名前缀 com.battle.*
+
+  7 周里程碑：
+
+  ┌─────┬─────────────────────────────────────────────┐
+  │ 周  │                    目标                     │
+  ├─────┼─────────────────────────────────────────────┤
+  │ W1  │ 工程搭建 + Core 接口定义                    │
+  ├─────┼─────────────────────────────────────────────┤
+  │ W2  │ BattleKernel/Bootstrap/Session + Sync.Local │
+  ├─────┼─────────────────────────────────────────────┤
+  │ W3  │ ECS.Movement + Combat.Attribute             │
+  ├─────┼─────────────────────────────────────────────┤
+  │ W4  │ Combat.Skill + Buff + Hitbox                │
+  ├─────┼─────────────────────────────────────────────┤
+  │ W5  │ Input + ViewBridge + Sandbox 场景           │
+  ├─────┼─────────────────────────────────────────────┤
+  │ W6  │ Snapshot + 确定性测试                       │
+  ├─────┼─────────────────────────────────────────────┤
+  │ W7  │ Tools.Debugger + 整体回归                   │
+  └─────┴─────────────────────────────────────────────┘
+
+  ---
+  当前项目进度
+
+  从文件结构来看，所有阶段 1~6 的文件已全部创建，包括：
+  - Core 全部接口和实现（FixedPoint / Kernel / Bootstrap / Session / EventBus /
+  Snapshot）
+  - Sync.Local + BattleQueryImpl
+  - ECS.Movement（5 个 Component + 3 个 System）
+  - Combat 四件套（Attribute / Skill / Buff / Hitbox）
+  - Input.UnityInput + Presentation.ViewBridge
+  - Tools.Debugger
+  - BattleSandbox 示例场景
+  - EditMode 测试（W1~W4 SmokeTest + SnapshotDeterminismTest）
+
+  项目已具备完整的 v1 代码骨架。需要我做什么？比如查看具体文件实现、运行测试、或
+  继续推进某个模块的开发？
+
+✻ Brewed for 1m 37s
+
+❯ 有个问题，因为整体设计理念是Core+模块，Core我现在想做一个OOP实现的版本作为替  
+  换，可行吗？                                                                  
+
+⏺ 这个想法可行，但需要先厘清"替换到哪一层"，因为影响范围差距巨大。
+
+  现状分析
+
+  当前 Core 其实已经分成两层：
+
+  ┌────────┬─────────────────────────────────────────┬──────────────────────┐
+  │   层   │                  内容                   │    是否依赖 DOTS     │
+  ├────────┼─────────────────────────────────────────┼──────────────────────┤
+  │        │ IBattleWorld / IBattleModule /          │                      │
+  │ 抽象层 │ BattleKernel / BattleSession /          │ 否，纯 OOP 接口 +    │
+  │        │ BattleBootstrap / BattleCommand /       │ 值类型               │
+  │        │ BattleEvent / fp 类型                   │                      │
+  ├────────┼─────────────────────────────────────────┼──────────────────────┤
+  │        │ BattleWorldImpl / EntityRegistry /      │ 是，深度绑定 DOTS    │
+  │ 实现层 │ BattleWorldGroup / SnapshotBuildSystem  │ EntityManager /      │
+  │        │ / EventQueueSystem 等                   │ ISystem / Burst      │
+  └────────┴─────────────────────────────────────────┴──────────────────────┘
+
+  BattleKernel、BattleBootstrap、BattleSession 本身就是 OOP 的——服务定位器 +
+  生命周期管理，跟 ECS 无关。
+
+  真正绑 DOTS 的只有 BattleWorldImpl 和所有模块的 Components/Systems。
+
+  ---
+  两个层次的"OOP 替换"
+
+  方案 A：只替换 BattleWorldImpl（可行，工作量可控）
+
+  写一个 BattleWorldOop 实现 IBattleWorld，内部用 Dictionary<int, EntityData>
+  替代 DOTS World：
+
+  BattleWorldOop : IBattleWorld
+  ├── Dictionary<int, EntityData>   ← 替代 EntityManager
+  ├── List<ISimulationSystem>       ← 替代 SystemGroup，手动排序调用
+  ├── Step(tick) → 逐个调 system.Execute()
+  └── ApplyCommand / DrainEvents / ExportSnapshot 同接口
+
+  但问题是：所有模块（Combat.Skill / Buff / Hitbox / Movement）的 System
+  都写成了 ISystem + [BurstCompile] + IJobEntity，它们直接操作 EntityManager /
+  SystemState / DynamicBuffer。Core 能换，模块不能用。
+
+  这意味着你需要为每个模块也写一套 OOP 版本的 
+  System——实质上是维护两套并行的模块实现。
+
+  方案 B：抽象出实体存储层，模块对两种后端无感（理想但重构量大）
+
+  在 Core 里加一层 IEntityStore 抽象：
+
+  public interface IEntityStore
+  {
+      ref T GetComponent<T>(int entityId) where T : struct;
+      void SetComponent<T>(int entityId, T value) where T : struct;
+      IEnumerable<int> QueryEntities<T1, T2>() where T1 : struct where T2 : 
+  struct;
+      // ...
+  }
+
+  两种后端实现：
+  - DotsEntityStore：内部走 EntityManager
+  - OopEntityStore：内部走 Dictionary + struct 数组
+
+  模块的 System 改为依赖 IEntityStore 而非直接用 EntityManager。
+
+  代价：
+  - 丧失 Burst + Jobs 并行能力（OOP 后端无法 [BurstCompile]）
+  - 现有所有 System 需要重写，从 ISystem 改为普通方法调用
+  - 查询 API 包一层后性能会退化（ref return 跨接口有限制）
+
+  ---
+  核心取舍
+
+  ┌──────────┬──────────────────────────────────────┬──────────────────────┐
+  │          │          DOTS 实现（当前）           │       OOP 实现       │
+  ├──────────┼──────────────────────────────────────┼──────────────────────┤
+  │ 性能     │ Burst + Jobs 并行，移动端 ≤2ms/tick  │ 纯主线程，性能降     │
+  │          │                                      │ 3~10 倍              │
+  ├──────────┼──────────────────────────────────────┼──────────────────────┤
+  │ 接入门槛 │ 需要 DOTS 经验（6~10 周学习）        │ 普通 C# 即可         │
+  ├──────────┼──────────────────────────────────────┼──────────────────────┤
+  │ Unity    │ 2022.3 LTS + Entities 1.x            │ 可脱离               │
+  │ 版本     │                                      │ DOTS，甚至脱离 Unity │
+  ├──────────┼──────────────────────────────────────┼──────────────────────┤
+  │ 调试体验 │ Burst 代码不可断点，NativeContainer  │ 正常 C# 调试         │
+  │          │ 生命周期复杂                         │                      │
+  ├──────────┼──────────────────────────────────────┼──────────────────────┤
+  │ 确定性   │ fp 类型两边都能用，不受影响          │ 同                   │
+  ├──────────┼──────────────────────────────────────┼──────────────────────┤
+  │ 模块复用 │ 现有模块直接用                       │ 全部需要 OOP 版本    │
+  └──────────┴──────────────────────────────────────┴──────────────────────┘
+
+  ---
+  我的建议
+
+  如果目标是降低接入门槛、支持非 DOTS 团队使用，最务实的路径是：
+
+  1. 保持 Core 抽象层不动（已经是 OOP 接口）
+  2. 新建 com.battle.core.oop 包，实现 BattleWorldOop : IBattleWorld
+  3. 逐步为 v1 首发的 8 个模块各写一个 OOP 版 System（不用 ISystem/Burst，用普通
+   C# 类）
+  4. 通过 BattleBootstrap 的 KernelConfigurator 选择注入 DOTS 后端还是 OOP 后端
+
+  这样两套实现共享同一套接口和类型定义，项目按需选择。
+
+  要不要我先做一个可行性验证——以 Core + Sync.Local + ECS.Movement 为范围，写一个
+   OOP 后端的最小原型，验证接口层是否真的能无缝切换？
+
+✻ Worked for 1m 50s
+
+※ recap: 你在考虑给 Battle SDK 的 Core 做一个 OOP 实现版本替代当前 DOTS 版本，我分析了可行性和两种方案。下一步是等你确认是否要我先写一个 OOP 后端最小原型做验证。 (disable recaps in /config)
+
+❯ 当初为什么所有模块也都用了Dots来实现                                          
+
+⏺ 根本原因是一个连锁决策：
+
+  因果链
+
+  设计文档锁定 DOTS 作为仿真内核
+      ↓
+  BattleWorldImpl 内部是一个 DOTS World
+      ↓
+  实体数据以 IComponentData struct 形式存在于 DOTS World 中
+      ↓
+  模块要读写实体状态 → 必须通过 EntityManager / SystemState 访问
+      ↓
+  既然已经在 DOTS World 里了 → 用 ISystem + Burst + Jobs 是"顺手"的事
+      ↓
+  所有模块都变成了 DOTS 写法
+
+  核心缺失：Core 和 Module 之间没有设计实体存储的抽象层。
+
+  IBattleWorld 只对外部（SyncModule、ViewBridge）提供了抽象接口，但对内部模块——
+  模块直接面对的是裸的 EntityManager。一旦实体数据住在 DOTS World
+  里，模块就别无选择。
+
+  当时为什么没加抽象层
+
+  设计文档的隐含逻辑是：
+
+  1. 加抽象层 = 废掉 Burst：IEntityStore.GetComponent<T>(id) 这种接口调用无法被
+  Burst 编译（接口是托管类型），Job 里不能用
+  2. 性能是核心卖点：设计目标是移动端 300 实体 ≤2ms/tick，DOTS
+  的零开销迭代（Chunk 内存布局 + SIMD）是达成这个指标的前提
+  3. 一致性原则：全局约束写了"ISystem + [BurstCompile]，非 Burst
+  路径必须注明原因"——强制统一，避免两种风格混杂
+
+  简单说就是：选了 DOTS 的性能，就接受了 DOTS 的传染性。DOTS
+  是个"全有或全无"的技术选型，很难只在一层用。
+
+  如果要做 OOP 版本
+
+  这意味着你需要在设计上补一个当初刻意没做的决策：引入实体存储抽象层，让模块不直
+  接依赖 EntityManager。代价是 DOTS
+  后端也会因为这层间接而损失一部分性能（主要是无法在抽象接口上标 Burst）。
+
+  要继续聊 OOP 版本的具体方案吗？
+
+✻ Baked for 35s
+
+❯ 所以现在做不到仅把Core替换成OOP版本，如果要实现无痛替换OOP版本的Core，又会让  
+  原本的DOTS版本的性能受到损失？损失多少？                                      
+
+⏺ 确认：当前确实做不到只换 Core
+
+  模块代码里直接调用的 DOTS API：
+
+  // 典型模块代码（如 DamageApplySystem）
+  [BurstCompile]
+  public partial struct DamageApplySystem : ISystem
+  {
+      public void OnUpdate(ref SystemState state)
+      {
+          foreach (var (attr, req, entity) in
+              SystemAPI.Query<RefRW<AttributeComponent>,
+  RefRO<DamageRequestComponent>>()
+                  .WithEntityAccess())
+          {
+              attr.ValueRW.HP -= req.ValueRO.RawDamage;  // 直接操作 Chunk 内存
+          }
+      }
+  }
+
+  这里的 SystemAPI.Query、RefRW<T>、SystemState、[BurstCompile] 全部是 DOTS
+  专属，无法面向一个 OOP 接口工作。
+
+  ---
+  如果加抽象层，DOTS 版本损失多少
+
+  假设加一层 IEntityStore，让模块通过接口访问实体：
+
+  // 抽象后的模块代码
+  public class DamageApplySystem : ISimulationSystem
+  {
+      public void Execute(IEntityStore store)
+      {
+          foreach (int id in store.QueryEntities<AttributeComponent,
+  DamageRequestComponent>())
+          {
+              var attr = store.GetComponent<AttributeComponent>(id);
+              var req = store.GetComponent<DamageRequestComponent>(id);
+              attr.HP -= req.RawDamage;
+              store.SetComponent(id, attr);
+          }
+      }
+  }
+
+  逐项性能损失：
+
+  ┌───────┬───────────────────┬────────────────────────────┬──────────────┐
+  │ 能力  │  无抽象（当前）   │         加抽象层后         │   损失倍数   │
+  ├───────┼───────────────────┼────────────────────────────┼──────────────┤
+  │ Burst │ SIMD + 自动向量化 │ 不可用（接口是托管类型，Bu │ 5~20x        │
+  │  编译 │                   │ rst 拒绝编译）             │              │
+  ├───────┼───────────────────┼────────────────────────────┼──────────────┤
+  │ Chunk │ 连续内存，L1      │ 接口调用 → 散列查找 →      │ 2~5x         │
+  │  迭代 │ cache 命中        │ cache miss                 │              │
+  ├───────┼───────────────────┼────────────────────────────┼──────────────┤
+  │ Job   │ IJobEntity 自动分 │ 无法拆分（接口调用不可并行 │ 2~4x（核心数 │
+  │ 并行  │  worker           │ ）                         │ ）           │
+  ├───────┼───────────────────┼────────────────────────────┼──────────────┤
+  │ 零分  │ NativeContainer， │ Get/Set 可能装箱或拷贝     │ 视实现       │
+  │ 配    │ 无 GC             │                            │              │
+  └───────┴───────────────────┴────────────────────────────┴──────────────┘
+
+  综合估算：
+
+  当前 DOTS：300 实体 ≤ 2ms/tick（移动端中端机）
+
+  加接口抽象后：
+    丧失 Burst ≈ ×10
+    丧失 Chunk 局部性 ≈ ×3
+    丧失 Job 并行 ≈ ×2（4 核）
+
+    最坏：2ms × 10 × 3 × 2 = 120ms/tick（不可接受）
+    乐观：2ms × 5 × 2 × 1 = 20ms/tick（仍然超预算）
+
+  也就是说——加了抽象层的 DOTS 版本，性能会退化到跟纯 OOP 版本差不多，DOTS
+  的优势被抽象层抹掉了。
+
+  ---
+  结论
+
+  这是个不可调和的矛盾：
+
+  全 DOTS 性能  ←──────×──────→  无痛替换 OOP
+       ↑                              ↑
+    要求模块直接操作                要求模块面向
+    EntityManager/Burst              抽象接口编程
+
+  ---
+  现实可选路径
+
+  ┌───────────────────────────────┬────────┬─────┬─────────────────────────┐
+  │                               │ DOTS   │ OOP │                         │
+  │             方案              │  性能  │  可 │          代价           │
+  │                               │        │ 用  │                         │
+  ├───────────────────────────────┼────────┼─────┼─────────────────────────┤
+  │ A. 两套并行实现（共享接口+类  │ 无损   │ 有  │ 模块代码维护量 ×2       │
+  │ 型，各写各的 System）         │        │     │                         │
+  ├───────────────────────────────┼────────┼─────┼─────────────────────────┤
+  │ B. 只做 OOP 版本，放弃 DOTS   │ —      │ 有  │ 性能降到只能支持 ≤50    │
+  │                               │        │     │ 实体（移动端）          │
+  ├───────────────────────────────┼────────┼─────┼─────────────────────────┤
+  │ C. 只做 DOTS 版本（现状）     │ 无损   │ 无  │ 接入门槛高              │
+  ├───────────────────────────────┼────────┼─────┼─────────────────────────┤
+  │ D. OOP 为主 + 热点模块可选    │ 热点无 │ 有  │ 架构复杂度高，需要精心  │
+  │ DOTS 加速                     │ 损     │     │ 设计边界                │
+  └───────────────────────────────┴────────┴─────┴─────────────────────────┘
+
+  你的场景（抓鹅 Web 端派对游戏）实体数不多、目标平台是 WebGL（Burst Jobs
+  本就退主线程），方案 B 或 D 可能反而更务实。想往哪个方向深入？
+
+✻ Brewed for 1m 57s
+
+※ recap: 你在考虑给 Battle SDK 做一个 OOP 版本的 Core 替代当前 DOTS 实现。结论是加抽象层会废掉 DOTS 性能优势，下一步需要你决定走哪条路径（两套并行、纯 OOP、或混合方案）。 (disable recaps in /config)
+
+❯ 那其实现状来讲，不如直接实现一套纯OOP的版本然后分开迭代                       
+
+⏺ 对，这是最干净的路径。
+
+  理由很简单：你的场景是 WebGL 派对游戏，实体少，Burst 在 WebGL
+  上本来就退化成主线程执行——DOTS 的核心优势（Burst + Jobs
+  并行）在你的目标平台上根本吃不到。硬上 DOTS 只是白付学习成本和调试复杂度。
+
+  两套版本能共享什么
+
+  可直接复用（不改一行）        需要各写各的
+  ─────────────────────        ─────────────────
+  ✅ 所有 Abstractions 接口     ❌ BattleWorldImpl → BattleWorldOop
+  ✅ BattleKernel               ❌ 所有 IComponentData → 普通 class/struct
+  ✅ BattleBootstrap            ❌ 所有 ISystem → 普通 C# 类
+  ✅ BattleSession              ❌ EntityRegistry（DOTS Entity 映射）
+  ✅ BattleConfig / StartContext
+  ✅ BattleCommand / BattleEvent / BattleSnapshot 类型
+  ✅ fp / fp2 / fp3 / fpquat / fpmath
+  ✅ IBattleRandom + BattleRandomImpl
+  ✅ Sync.Local 的驱动逻辑（累积 dt → Step）
+  ✅ 模块的业务逻辑设计（技能状态机、Buff 叠层规则、AABB 碰撞公式）
+
+  大约 40% 的代码可以直接复用（接口 + 类型 + 框架骨架 + 数学库），60% 
+  需要重写（实体存储 + 所有 System 实现）。
+
+  建议下一步
+
+  OOP 版保持同样的包结构（com.battle.core / com.battle.sync.local /
+  ...），只是内部实现从 DOTS 换成普通
+  C#。两套版本共用同一份设计文档和接口定义，分仓库独立迭代。
+
+  要开始做 OOP 版的实现计划吗？
+
+✻ Crunched for 23s
+
+❯ 几乎所有模块都要重写吗？                                                      
+
+⏺ 不是"从零重写"，更准确说是换皮。看具体每个模块要改什么：
+
+  逐模块分析
+
+  ┌──────────────────┬───────────┬─────────────┬───────────┬──────────────┐
+  │                  │  Module   │ Component（ │ System（  │              │
+  │       模块       │ 壳（生命  │   数据）    │  逻辑）   │     结论     │
+  │                  │  周期）   │             │           │              │
+  ├──────────────────┼───────────┼─────────────┼───────────┼──────────────┤
+  │ core 抽象层 +    │  ✅ 原样  │      —      │     —     │ 零改动       │
+  │ 类型 + fp        │           │             │           │              │
+  ├──────────────────┼───────────┼─────────────┼───────────┼──────────────┤
+  │ core             │     —     │      —      │     —     │ 重写（核心变 │
+  │ BattleWorldImpl  │           │             │           │ 更点）       │
+  ├──────────────────┼───────────┼─────────────┼───────────┼──────────────┤
+  │ sync.local       │  ✅ 原样  │      —      │     —     │ 几乎不改     │
+  ├──────────────────┼───────────┼─────────────┼───────────┼──────────────┤
+  │ input.unityinput │  ✅ 原样  │      —      │     —     │ 零改动       │
+  ├──────────────────┼───────────┼─────────────┼───────────┼──────────────┤
+  │ presentation.vie │           │             │           │ 取决于       │
+  │ wbridge          │  ✅ 原样  │      —      │     —     │ IBattleQuery │
+  │                  │           │             │           │ ，小改       │
+  ├──────────────────┼───────────┼─────────────┼───────────┼──────────────┤
+  │ tools.debugger   │  ✅ 原样  │      —      │     —     │ 零改动       │
+  ├──────────────────┼───────────┼─────────────┼───────────┼──────────────┤
+  │ ecs.movement     │    ✅     │    换壳     │   换壳    │ 逻辑不变     │
+  ├──────────────────┼───────────┼─────────────┼───────────┼──────────────┤
+  │ combat.attribute │    ✅     │    换壳     │   换壳    │ 逻辑不变     │
+  ├──────────────────┼───────────┼─────────────┼───────────┼──────────────┤
+  │ combat.skill     │    ✅     │    换壳     │   换壳    │ 逻辑不变     │
+  ├──────────────────┼───────────┼─────────────┼───────────┼──────────────┤
+  │ combat.buff      │    ✅     │    换壳     │   换壳    │ 逻辑不变     │
+  ├──────────────────┼───────────┼─────────────┼───────────┼──────────────┤
+  │ combat.hitbox    │    ✅     │    换壳     │   换壳    │ 逻辑不变     │
+  └──────────────────┴───────────┴─────────────┴───────────┴──────────────┘
+
+  "换壳"到底改什么
+
+  以 DamageApplySystem 为例：
+
+  // DOTS 版 —— 要改的只是"怎么拿数据"
+  [BurstCompile]
+  public partial struct DamageApplySystem : ISystem
+  {
+      public void OnUpdate(ref SystemState state)
+      {
+          foreach (var (attr, req, entity) in
+              SystemAPI.Query<RefRW<AttributeComponent>,
+  RefRO<DamageRequestComponent>>()
+                  .WithEntityAccess())
+          {
+              attr.ValueRW.HP -= req.ValueRO.RawDamage;   // ← 业务逻辑
+          }
+      }
+  }
+
+  // OOP 版 —— 业务逻辑一行没变
+  public class DamageApplySystem : ISimulationSystem
+  {
+      public void Execute(BattleWorldOop world)
+      {
+          foreach (var entity in world.Query<AttributeComponent,
+  DamageRequestComponent>())
+          {
+              entity.Get<AttributeComponent>().HP -=
+  entity.Get<DamageRequestComponent>().RawDamage;
+          }
+      }
+  }
+
+  变的是数据访问方式，不变的是业务算法（伤害公式、技能状态机、Buff
+  叠层规则、AABB 碰撞数学）。
+
+  实际工作量估算
+
+  ┌──────────┬────────┬──────────────────────────────────────────────────────┐
+  │   类别   │ 文件数 │                       工作性质                       │
+  ├──────────┼────────┼──────────────────────────────────────────────────────┤
+  │ 完全不改 │ ~30 个 │ 接口 + 类型 + fp + 模块壳 + input + debugger         │
+  ├──────────┼────────┼──────────────────────────────────────────────────────┤
+  │ 机械换皮 │ ~25 个 │ Component 去掉 IComponentData，System 去掉           │
+  │          │        │ ISystem/Burst，改查询写法                            │
+  ├──────────┼────────┼──────────────────────────────────────────────────────┤
+  │ 真正重写 │ ~3 个  │ BattleWorldOop + EntityStore + OOP 版 Query 机制     │
+  └──────────┴────────┴──────────────────────────────────────────────────────┘
+
+  所以不是"几乎所有模块都要重写"，而是：
+  - 30% 零改动
+  - 60% 机械性换皮（逻辑照搬，改数据访问语法）
+  - 10% 真正要设计的新东西（OOP 版的实体容器和查询机制）
+
+  机械换皮的部分甚至可以批量完成——模式高度统一，改完一个，其余照葫芦画瓢。要开始
+  规划 OOP 版的实体容器设计吗？那是唯一需要动脑的部分。
+
+✻ Churned for 48s
+
+❯ 那就先写个实现计划                                                            
+
+⏺ Entered plan mode
+  Claude is now exploring and designing an implementation approach.
+
+⏺ 让我先深入看一下现有 DOTS 版本的核心实现，确认哪些可以复用、哪些需要重新设计。
+
+⏺ 3 Explore agents finished (ctrl+o to expand)
+   ├ Explore Core abstractions and runtime · 46 tool uses · 72.3k tokens
+   │ ⎿  Done
+   ├ Explore all module implementations · 56 tool uses · 77.4k tokens
+   │ ⎿  Done
+   └ Explore tests and sandbox · 19 tool uses · 62.1k tokens
+     ⎿  Done
+⏺ 现在我对整个代码库有了完整了解。让我设计 OOP 版本的实现计划。
+
+⏺ Plan(Design OOP implementation plan)
+  ⎿  Done (89 tool uses · 127.0k tokens · 12m 43s)
+  (ctrl+o to expand)
+
+⏺ 我有一个设计问题需要确认：
+  ⎿  Tool use rejected
+
+⏺ 你想补充什么信息？或者对这两个问题有什么倾向和想法？
+
+✻ Baked for 20m 25s
+
+❯ 用2.但是oop和Dots的包命名规范要一致                                           
+
+⏺ 明白，同工程内新建 OOP 包，命名规范与 DOTS 包一致。
+
+  那具体命名规则我想确认一下：
+
+⏺ User answered Claude's questions:
+  ⎿  · 两套包的命名规范你倾向哪种？ → com.battle.dots.* 和 com.battle.oop.*
+
+⏺ 好，方案确认：
+  - 共享层：com.battle.abstractions（接口 + 类型 + fp）
+  - DOTS 实现：com.battle.dots.core、com.battle.dots.movement、com.battle.dots.c
+  ombat.skill 等
+  - OOP 实现：com.battle.oop.core、com.battle.oop.movement、com.battle.oop.comba
+  t.skill 等
+
+  接口清理方面，既然两边共享同一套 abstractions，那我采用"清理接口 +
+  抽出共享抽象层"方案（DOTS 版适配新接口）。
+
+  现在写最终计划。
+
+⏺ 好的，确认方案：
+  - 共享层：com.battle.abstractions（接口 + 类型 + fp）
+  - DOTS 实现：com.battle.dots.core / com.battle.dots.movement /
+  com.battle.dots.combat.skill ...
+  - OOP 实现：com.battle.oop.core / com.battle.oop.movement /
+  com.battle.oop.combat.skill ...
+
+  关于接口清理那个问题：既然选了对称命名，两套共享同一个
+  com.battle.abstractions，那接口里的 DOTS 类型泄漏必须清理掉（否则 OOP
+  包无法依赖纯净的抽象层）。我按"清理接口，抽出共享抽象层"的方案来写计划。
+
+  现在写最终实现计划。
+
+✻ Brewed for 3m 6s
+
+❯ 开始写计划文档吧                                                              
+  ⎿  API Error: The socket connection was closed unexpectedly. For more 
+     information, pass `verbose: true` in the second argument to fetch()
+
+✻ Baked for 1m 17s
+
+※ recap: 目标是为 Battle SDK 写一份 OOP 版本的实现计划，与现有 DOTS 版并存。我已完成代码调研和方案确认，正在撰写最终计划文档，下一步是写完计划文件等你审批。 (disable recaps in /config)
+
+❯ 重试                                                                          
+  ⎿  API Error: The socket connection was closed unexpectedly. For more 
+     information, pass `verbose: true` in the second argument to fetch()
+
+✻ Brewed for 3m 51s
+
+❯ 重试                                                                          
+  ⎿  API Error: The socket connection was closed unexpectedly. For more 
+     information, pass `verbose: true` in the second argument to fetch()
+
+✻ Cooked for 1m 47s
+
+※ recap: Goal is writing an OOP version implementation plan for the Battle SDK alongside the existing DOTS version. I'm finalizing the plan document with the confirmed naming convention (com.battle.abstractions shared, com.battle.dots.* and com.battle.oop.* symmetric). Next action: write the plan file.

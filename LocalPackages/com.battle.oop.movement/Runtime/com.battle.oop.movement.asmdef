@@ -1,0 +1,17 @@
+{
+    "name": "Battle.Oop.Movement",
+    "rootNamespace": "Battle.Oop.Movement",
+    "references": [
+        "Battle.Abstractions",
+        "Battle.Oop.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

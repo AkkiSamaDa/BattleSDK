@@ -1,12 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Battle.Core;
+using Battle.Dots;
 
 namespace Battle.Sync.Local
 {
-    // Drives the deterministic tick loop for local (single-machine) battles.
-    // Accumulates render-frame delta times and fires a Step() whenever
-    // enough time has elapsed to advance one simulation tick.
     public sealed class LocalSyncModule : ISyncModule
     {
         public string ModuleId => "sync.local";
@@ -16,16 +14,15 @@ namespace Battle.Sync.Local
         private IBattleEventBus _eventBus;
         private ICommandSource  _commandSource;
         private ITickObserver[] _observers;
-        private BattleQueryImpl _query;
+        private IBattleQuery    _query;
+        private BattleQueryImpl _dotsQuery;
 
         private int   _currentTick;
-        private float _tickInterval;    // seconds per tick = 1 / TickRate
+        private float _tickInterval;
         private float _accumulator;
 
-        private readonly List<BattleCommand>   _cmdBuffer   = new List<BattleCommand>();
-        private readonly List<ITickObserver>   _observerList = new List<ITickObserver>();
-
-        // ── IBattleModule ─────────────────────────────────────────────────────
+        private readonly List<BattleCommand> _cmdBuffer    = new List<BattleCommand>();
+        private readonly List<ITickObserver> _observerList = new List<ITickObserver>();
 
         public void OnInstall(BattleKernel kernel)
         {
@@ -41,7 +38,16 @@ namespace Battle.Sync.Local
             _currentTick   = 0;
             _accumulator   = 0f;
 
-            _query = new BattleQueryImpl(_world);
+            if (kernel.IsRegistered<IBattleQuery>())
+            {
+                _query = kernel.Resolve<IBattleQuery>();
+            }
+            else if (_world is IDotsBattleWorld dotsWorld)
+            {
+                _dotsQuery = new BattleQueryImpl(dotsWorld);
+                _query = _dotsQuery;
+                kernel.Register<IBattleQuery>(_query);
+            }
 
             var obs = kernel.ResolveAll<ITickObserver>();
             foreach (var o in obs) _observerList.Add(o);
@@ -50,9 +56,7 @@ namespace Battle.Sync.Local
 
         public void OnStart()   { }
         public void OnStop()    { }
-        public void OnDispose() { _query?.Dispose(); }
-
-        // ── ISyncModule ────────────────────────────────────────────────────────
+        public void OnDispose() { _dotsQuery?.Dispose(); }
 
         public void Update(float deltaTime)
         {
@@ -74,26 +78,20 @@ namespace Battle.Sync.Local
             _world.UpdateRenderInterpolation(alpha);
         }
 
-        // ── Private ───────────────────────────────────────────────────────────
-
         private void AdvanceTick()
         {
-            // 1. Collect commands for this tick.
             _cmdBuffer.Clear();
             _commandSource.Dequeue(_cmdBuffer);
 
-            // 2. Inject commands and step simulation.
             _world.ApplyFrameInputs(_currentTick, _cmdBuffer);
             _world.Step(_currentTick);
 
-            // 3. Drain events and dispatch to subscribers.
             var events = _world.DrainEvents();
             _eventBus.DispatchAll(events);
 
-            // 4. Notify tick observers (e.g. replay recorder, debugger).
-            if (_observers.Length > 0)
+            if (_observers.Length > 0 && _query != null)
             {
-                _query.SetTick(_currentTick);
+                _dotsQuery?.SetTick(_currentTick);
                 for (int i = 0; i < _observers.Length; i++)
                     _observers[i].OnAfterTick(_currentTick, _query);
             }

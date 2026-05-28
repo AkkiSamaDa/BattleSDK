@@ -1,0 +1,16 @@
+{
+  "name": "com.battle.dots.combat.skill",
+  "version": "0.1.0",
+  "displayName": "Battle Combat Skill",
+  "description": "Skill casting, phases, and cooldown systems.",
+  "unity": "2022.3",
+  "dependencies": {
+    "com.battle.abstractions": "file:../com.battle.abstractions",
+    "com.battle.dots.core": "0.1.0",
+    "com.battle.dots.movement": "1.0.0",
+    "com.battle.dots.combat.hitbox": "0.1.0",
+    "com.unity.entities": "1.4.5",
+    "com.unity.burst": "1.8.18",
+    "com.unity.collections": "2.5.1"
+  }
+}

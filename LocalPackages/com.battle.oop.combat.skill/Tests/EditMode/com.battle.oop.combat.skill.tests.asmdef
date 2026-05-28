@@ -1,0 +1,27 @@
+{
+    "name": "Battle.Oop.Combat.Skill.Tests",
+    "rootNamespace": "Battle.Oop.Combat.Skill.Tests",
+    "references": [
+        "Battle.Abstractions",
+        "Battle.Oop.Core",
+        "Battle.Oop.Movement",
+        "Battle.Oop.Combat.Attribute",
+        "Battle.Oop.Combat.Hitbox",
+        "Battle.Oop.Combat.Skill"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

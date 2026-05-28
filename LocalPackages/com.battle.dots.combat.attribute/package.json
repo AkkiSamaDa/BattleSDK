@@ -1,0 +1,15 @@
+{
+  "name": "com.battle.dots.combat.attribute",
+  "version": "1.0.0",
+  "displayName": "Battle Combat Attribute",
+  "description": "HP/Shield/LifeState attributes, damage application, and entity death.",
+  "unity": "2022.3",
+  "dependencies": {
+    "com.battle.abstractions": "file:../com.battle.abstractions",
+    "com.battle.dots.core": "1.0.0",
+    "com.unity.entities": "1.4.5",
+    "com.unity.burst": "1.8.18",
+    "com.unity.mathematics": "1.3.2",
+    "com.unity.collections": "2.5.1"
+  }
+}

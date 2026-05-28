@@ -1,0 +1,10 @@
+{
+    "name": "com.battle.oop.combat.attribute",
+    "version": "1.0.0",
+    "displayName": "Battle OOP Combat Attribute",
+    "description": "OOP HP/Shield/Damage/Death systems for Battle SDK",
+    "dependencies": {
+        "com.battle.abstractions": "1.0.0",
+        "com.battle.oop.core": "1.0.0"
+    }
+}

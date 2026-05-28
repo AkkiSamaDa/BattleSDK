@@ -42,13 +42,20 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="LocalPackages/com.battle.ecs.movement/package.json" />
+    <None Include="LocalPackages/com.battle.oop.combat.skill/package.json" />
     <None Include="LocalPackages/com.battle.combat.attribute/package.json" />
+    <None Include="LocalPackages/com.battle.oop.movement/package.json" />
     <None Include="LocalPackages/com.battle.combat.buff/package.json" />
     <None Include="LocalPackages/com.battle.core/package.json" />
     <None Include="LocalPackages/com.battle.combat.hitbox/package.json" />
+    <None Include="LocalPackages/com.battle.oop.combat.buff/package.json" />
     <None Include="LocalPackages/com.battle.presentation.viewbridge/package.json" />
+    <None Include="LocalPackages/com.battle.oop.combat.attribute/package.json" />
     <None Include="LocalPackages/com.battle.input.unityinput/package.json" />
+    <None Include="LocalPackages/com.battle.abstractions/package.json" />
+    <None Include="LocalPackages/com.battle.oop.combat.hitbox/package.json" />
     <None Include="LocalPackages/com.battle.sync.local/package.json" />
+    <None Include="LocalPackages/com.battle.oop.core/package.json" />
     <None Include="LocalPackages/com.battle.combat.skill/package.json" />
     <Reference Include="UnityEngine">
       <HintPath>/Applications/Unity/Hub/Editor/2022.3.62f2/Unity.app/Contents/Managed/UnityEngine/UnityEngine.dll</HintPath>

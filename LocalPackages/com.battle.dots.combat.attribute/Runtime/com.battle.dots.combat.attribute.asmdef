@@ -1,0 +1,21 @@
+{
+    "name": "Battle.Dots.Combat.Attribute",
+    "rootNamespace": "Battle.Dots.Combat.Attribute",
+    "references": [
+        "Battle.Abstractions",
+        "Battle.Dots.Core",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Entities",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

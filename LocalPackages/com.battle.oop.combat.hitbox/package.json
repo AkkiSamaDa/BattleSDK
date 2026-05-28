@@ -1,0 +1,13 @@
+{
+  "name": "com.battle.oop.combat.hitbox",
+  "version": "0.1.0",
+  "displayName": "Battle OOP Combat Hitbox",
+  "description": "OOP AABB hitbox detection and lifetime management.",
+  "unity": "2022.3",
+  "dependencies": {
+    "com.battle.abstractions": "0.1.0",
+    "com.battle.oop.core": "0.1.0",
+    "com.battle.oop.movement": "0.1.0",
+    "com.battle.oop.combat.attribute": "0.1.0"
+  }
+}

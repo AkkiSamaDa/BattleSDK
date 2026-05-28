@@ -54,76 +54,71 @@ com.battle.abstractions (零 DOTS 依赖)
 
 ---
 
-## 四、DOTS 设计思想借鉴
+## 四、DOTS 设计思想取舍
 
-虽然不使用 DOTS 运行时，但以下设计原则值得在 OOP 版本中保留：
+不是全盘照搬 DOTS，而是逐条对比，只保留 OOP 中确实更好的部分。
 
-### 4.1 数据与逻辑分离（Component 无行为，System 无状态）
+### 4.1 数据与逻辑分离 → 部分采纳
 
-**DOTS 原则**：Component 是纯数据容器（struct），System 是纯逻辑处理器，两者通过 Query 松耦合。
+**DOTS 做法**：Component 是纯 struct 无任何方法，System 是纯逻辑。这是 Burst/blittable 的硬约束。
 
-**OOP 借鉴**：
-- `TransformData` 等组件类只有字段，**不挂任何方法**（不是传统 OOP 的"对象 = 数据 + 行为"）
-- `IOopSystem` 实现类**不持有长生命周期状态**，所有数据通过 `OopSystemContext` 注入
-- 这保证了系统的可测试性和可替换性，也为未来回切 DOTS 留下对称结构
+**OOP 取舍**：
+- **保留**：Component 主要是数据容器，System 集中处理业务逻辑 — 保证可测试性和可替换性
+- **放宽**：Component 允许便捷方法（`Reset()`、`Clone()`、计算属性），只要不包含业务逻辑。OOP 的优势就是封装，完全禁止方法是过度约束
 
 ```csharp
-// ✅ 正确：纯数据
+// ✅ OOP 版：允许便捷方法
 public sealed class TransformData {
     public fp3 Position;
     public fp3 PrevPosition;
+    public void Reset() { Position = fp3.Zero; PrevPosition = fp3.Zero; }
 }
 
-// ❌ 错误：组件带行为
+// ❌ 不允许：业务逻辑放在组件里
 public sealed class TransformData {
-    public fp3 Position;
-    public void MoveTo(fp3 target) { Position = target; }  // 不要这样做
+    public void ApplyVelocity(fp3 velocity, fp dt) { Position += velocity * dt; }
 }
 ```
 
-### 4.2 延迟结构变更（Deferred Structural Changes）
+### 4.2 延迟结构变更 (ECB) → 不采纳
 
-**DOTS 原则**：EntityCommandBuffer 将 Add/Remove/Create/Destroy 延迟到安全点执行，避免迭代中修改集合。
+**DOTS 做法**：EntityCommandBuffer 延迟执行 Add/Remove，因为 Job 并发 + Archetype 内存布局变更代价大。
 
-**OOP 借鉴**：
-- `OopCommandBuffer` 收集结构变更请求，在 System 执行间隙批量应用
-- 即使 OOP 在主线程执行无并发问题，延迟变更仍能避免"迭代中修改 Dictionary"的 bug
-- 直接 Add/Remove 仅在 System 执行外部（如实体初始化阶段）允许
+**OOP 取舍**：
+- **直接操作**：System 内直接调用 `store.AddComponent()` / `store.RemoveComponent()`
+- **安全迭代**：`Query<T>()` 返回 `List<int>` 快照副本，迭代中修改 Dictionary 不会崩溃
+- **理由**：OOP 主线程单步执行，无并发问题。ECB 增加"什么时候生效"的心智负担，直接操作更直观、更易调试
 
-### 4.3 System 分组与确定性执行顺序
+### 4.3 System 确定性执行顺序 → 采纳
 
-**DOTS 原则**：ComponentSystemGroup 定义严格的执行顺序（Movement → Skill → Hitbox → Damage → Buff），保证仿真确定性。
+**理由**：确定性仿真是核心需求，与 DOTS/OOP 无关。保持有序 SystemGroup：Movement → Skill → Hitbox → Damage → Buff。
 
-**OOP 借鉴**：
-- `OopSystemGroup` 保持与 DOTS 完全一致的分组和执行顺序
-- 每个 Module 的 `OnInstall` 注册 System 到指定 Group，顺序由注册顺序决定
-- 禁止 System 跨帧缓存数据（每帧从 EntityStore 读取最新状态）
+### 4.4 Singleton Entity 配置 → 不采纳
 
-### 4.4 Singleton 配置模式
+**DOTS 做法**：`SimulationConfigData` 是 Singleton Entity，System 通过 `SystemAPI.GetSingleton` 查询。这是因为 ISystem 是 struct 没有构造函数。
 
-**DOTS 原则**：`SimulationConfigData` 作为 Singleton Entity，全局唯一，所有 System 通过 `SystemAPI.GetSingleton` 访问。
+**OOP 取舍**：
+- **构造注入**：`OopSystemContext` 在 `OnCreate` 时注入，System 直接读 `ctx.Config.TickInterval`
+- **理由**：依赖注入是 OOP 标准做法，比"查询一个只有一行的表"更清晰
 
-**OOP 借鉴**：
-- `OopSimulationConfig` 作为 `OopSystemContext` 的只读字段注入
-- 不通过静态变量或全局单例暴露，保持可测试性
+### 4.5 事件只追加、帧末分发 → 采纳
 
-### 4.5 事件队列只追加、帧末批量分发
+**理由**：单向数据流是架构决策，非 DOTS 特有。System 只追加事件到 List，帧末统一 Drain + Dispatch，保证事件处理不干扰仿真逻辑。
 
-**DOTS 原则**：`EventQueueSingleton` 是 `NativeQueue`，System 只追加，帧末由 SyncModule 统一 Drain 并 Dispatch。
+### 4.6 Snapshot 贡献者模式 → 采纳
 
-**OOP 借鉴**：
-- `List<BattleEventData>` 替代 NativeQueue，System 内只做 `Add`
-- 帧末由 `BattleWorldOop.DrainEvents()` 返回并清空
-- 保持"仿真产生事件、主线程消费事件"的单向数据流
+**理由**：模块化序列化是好的架构设计，非 DOTS 特有。每个模块注册自己的 Contributor，通过 IEntityStore 读写。
 
-### 4.6 Snapshot 贡献者模式
+### 取舍总结
 
-**DOTS 原则**：每个模块注册 `ISnapshotContributor`，由 PostSimulation 统一调度，模块只关心自己的序列化逻辑。
-
-**OOP 借鉴**：
-- 保持相同的 `ISnapshotContributor` 注册机制
-- 每个 OOP 模块实现自己的 Contributor，通过 `IEntityStore` 读写数据
-- 确保 OOP 版和 DOTS 版产生的 Snapshot 格式一致（双栈确定性测试的基础）
+| DOTS 设计思想 | 决策 | OOP 替代方案 |
+|-------------|------|-------------|
+| 数据与逻辑完全分离 | 部分采纳 | 允许便捷方法，禁止业务逻辑 |
+| 延迟结构变更 (ECB) | **不采纳** | 直接操作 + Query 返回快照副本 |
+| System 确定性执行顺序 | 采纳 | — |
+| Singleton Entity 配置 | **不采纳** | 构造注入 |
+| 事件只追加帧末分发 | 采纳 | — |
+| Snapshot 贡献者模式 | 采纳 | — |
 
 ---
 
@@ -143,8 +138,8 @@ public sealed class TransformData {
 
 | 检查项 | 标准 |
 |--------|------|
-| 数据与逻辑分离 | Component 类无方法，System 不持有跨帧状态 |
-| 延迟结构变更 | System 内不直接 Add/Remove 组件，通过 CommandBuffer |
+| 数据与逻辑分离 | Component 可有便捷方法（Reset/Clone），但业务逻辑必须在 System 中 |
+| 安全迭代 | Query 返回快照副本，System 可直接操作 EntityStore |
 | 执行顺序确定性 | System 注册到正确的 Group，组内顺序与 DOTS 版一致 |
 | 接口对齐 | 所有公开 API 与 com.battle.abstractions 中的接口签名一致 |
 | 无 DOTS 依赖 | OOP 包的 asmdef 不引用 Unity.Entities / Burst / Collections |
@@ -164,12 +159,13 @@ public sealed class TransformData {
 | `IEntityMapper.cs` | `Register/TryGetEntity` 参数为 `Entity` | 整个接口移除（职责并入 IEntityStore） |
 | `ISnapshotContributor.cs` | `WriteSnapshot/ReadSnapshot` 参数为 `EntityManager` | 改为 `IEntityStore` |
 | `IBattleQuery.cs` | `TryGetEntity(out Entity)` | 移除该方法 |
-| `ISkillEffectExecutor.cs` | `Execute` 参数为 `EntityCommandBuffer` | 改为 `ISkillCommandBuffer` |
+| `ISkillEffectExecutor.cs` | `Execute` 参数为 `EntityCommandBuffer` | 改为 `IEntityStore`（直接创建实体，无需 CommandBuffer，与 4.2 决策一致） |
 
 **新增抽象接口**：
 
-1. **`IEntityStore`** — 统一实体存储抽象（替代 EntityManager 在接口中的角色）
-2. **`ISkillCommandBuffer`** — 结构变更命令缓冲区抽象（替代 EntityCommandBuffer）
+1. **`IEntityStore`** — 统一实体存储抽象（替代 EntityManager 在接口中的角色，同时承担 IEntityMapper 与 SkillEffectExecutor 所需的实体创建职责）
+
+> 注：原计划新增 `ISkillCommandBuffer`，但根据第四章 4.2 的取舍分析，OOP 主线程串行执行下没有引入 CommandBuffer 的必要。技能特效执行器直接通过 `IEntityStore` 创建 Hitbox 实体即可。
 
 ---
 
@@ -192,15 +188,16 @@ HashSet<int> _entities;  // 所有存活实体
 ```csharp
 public IReadOnlyList<int> Query<T>() where T : class, new()
 {
-    // 返回所有拥有 T 组件的 entityId
-    // 对于 <100 实体，直接遍历 _components[typeof(T)].Keys
+    // 返回快照副本（List<int>），而非迭代器
+    // 调用方可在迭代中安全地 Add/Remove 组件
+    // 对于 <100 实体，直接复制 _components[typeof(T)].Keys
 }
 ```
 
-**结构变更时序**：
-1. `Step()` 开始 → `ApplyPendingStructuralChanges()`（消费上一帧）
-2. 执行所有 System（通过 `OopCommandBuffer` 登记变更）
-3. `Step()` 结束前再次 `ApplyPendingStructuralChanges()`（同帧立即可见）
+**无延迟结构变更**：
+- System 内直接调用 `store.AddComponent()` / `store.RemoveComponent()`
+- 不使用 CommandBuffer（参见第四章 4.2 取舍分析）
+- Query 返回快照副本保证迭代安全
 
 ### 5.2 System 执行模型
 
@@ -215,9 +212,8 @@ public interface IOopSystem
 
 public class OopSystemContext
 {
-    public IEntityStore Store;
-    public IOopCommandBuffer Commands;
-    public OopSimulationConfig Config;
+    public IEntityStore Store;              // 直接操作，无需 CommandBuffer
+    public OopSimulationConfig Config;      // 构造注入，非 Singleton 查询
     public IReadOnlyList<BattleCommand> FrameCommands;
     public List<BattleEventData> EventQueue;
 }
@@ -226,16 +222,14 @@ public class OopSystemContext
 **执行顺序**（与 DOTS 对应）：
 ```
 BattleWorldOop.Step(tick):
-  1. ApplyPendingStructuralChanges()
-  2. PreSimulation Systems
-  3. Movement Systems
-  4. Combat/Skill Systems
-  5. Combat/Hitbox Systems
-  6. Combat/Damage Systems
-  7. Combat/Buff Systems
-  8. PostSimulation Systems
-  9. ApplyPendingStructuralChanges()
-  10. DrainEventQueue
+  1. PreSimulation Systems
+  2. Movement Systems
+  3. Combat/Skill Systems
+  4. Combat/Hitbox Systems
+  5. Combat/Damage Systems
+  6. Combat/Buff Systems
+  7. PostSimulation Systems
+  8. DrainEventQueue
 ```
 
 ### 5.3 组件设计
@@ -391,9 +385,8 @@ com.battle.abstractions/Runtime/
 │   ├── IBattleWorld.cs          (清洁版，无 GetEntityManager)
 │   ├── IBattleQuery.cs          (清洁版，无 TryGetEntity(out Entity))
 │   ├── ISnapshotContributor.cs  (参数改为 IEntityStore)
-│   ├── ISkillEffectExecutor.cs  (参数改为 ISkillCommandBuffer)
-│   ├── IEntityStore.cs          (新增)
-│   └── ISkillCommandBuffer.cs   (新增)
+│   ├── ISkillEffectExecutor.cs  (参数改为 IEntityStore)
+│   └── IEntityStore.cs          (新增)
 ├── SharedTypes/
 │   ├── BattleCommand.cs
 │   ├── BattleEvent.cs
@@ -414,7 +407,7 @@ com.battle.abstractions/Runtime/
 **验收标准**：
 - 包编译通过，asmdef 无 Unity.Entities 引用
 - 所有原有 DOTS 包可依赖此包编译通过（通过适配器）
-- **单元测试**：接口契约测试（IEntityStore 方法签名验证、ISkillCommandBuffer 方法签名验证）
+- **单元测试**：接口契约测试（IEntityStore 方法签名验证）
 - **设计 Review**：确认所有接口无 DOTS 类型泄漏；BattleKernel/BattleSession 与具体实现解耦
 
 ### Phase 2 — 创建 `com.battle.oop.core`（3天）
@@ -425,8 +418,7 @@ com.battle.abstractions/Runtime/
 ```
 com.battle.oop.core/Runtime/
 ├── EntityStore/
-│   ├── OopEntityStore.cs
-│   └── OopCommandBuffer.cs
+│   └── OopEntityStore.cs
 ├── Systems/
 │   ├── IOopSystem.cs
 │   ├── OopSystemContext.cs
@@ -451,8 +443,8 @@ com.battle.oop.core/Runtime/
 - `OopEntityStore` 单元测试通过（Create/Destroy/Add/Remove/Query）
 - `BattleWorldOop.Step(0)` 后能 DrainEvents()
 - `OopBattleBootstrap.Build()` 返回可工作的 BattleSession
-- **单元测试**：OopEntityStore 测试（正向+边界+异常共 ~15 个）、OopCommandBuffer 测试（~5 个）、BattleWorldOop 集成测试（~5 个）
-- **设计 Review**：EntityStore 数据与逻辑分离、CommandBuffer 延迟变更机制、SystemGroup 执行顺序确定性
+- **单元测试**：OopEntityStore 测试（正向+边界+异常共 ~15 个）、BattleWorldOop 集成测试（~5 个）、Query 快照安全性测试（~3 个）
+- **设计 Review**：EntityStore 查询返回快照副本、System 直接操作 Store、SystemGroup 执行顺序确定性、构造注入而非 Singleton 查询
 
 ### Phase 3 — OOP Movement + Attribute（2天）
 
@@ -530,7 +522,7 @@ com.battle.oop.combat.hitbox/Runtime/
 **验收标准**：
 - Skill→Hitbox→Damage→Buff 完整链路测试通过（等价 W4SmokeTest）
 - **单元测试**：OopSkillCastSystem 测试（~5 个）、OopSkillPhaseSystem 测试（~5 个）、OopCooldownSystem 测试（~3 个）、OopBuffApplySystem 测试（~5 个）、OopBuffTickSystem 测试（~3 个）、OopHitDetectSystem 测试（~5 个）、OopHitboxLifetimeSystem 测试（~3 个）、Skill→Hitbox→Damage→Buff 链路集成测试（~3 个）
-- **设计 Review**：DynamicBuffer 替代方案（List）正确性、ISkillCommandBuffer 使用规范、瞬态组件生命周期管理
+- **设计 Review**：DynamicBuffer 替代方案（List）正确性、IEntityStore 直接操作规范、瞬态组件生命周期管理
 
 ### Phase 5 — DOTS 包重命名 + 接口适配（1.5天）
 

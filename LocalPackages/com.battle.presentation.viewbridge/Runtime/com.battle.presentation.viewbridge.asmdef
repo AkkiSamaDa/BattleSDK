@@ -2,7 +2,7 @@
     "name": "Battle.Presentation.ViewBridge",
     "rootNamespace": "Battle.Presentation.ViewBridge",
     "references": [
-        "Battle.Core"
+        "Battle.Abstractions"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

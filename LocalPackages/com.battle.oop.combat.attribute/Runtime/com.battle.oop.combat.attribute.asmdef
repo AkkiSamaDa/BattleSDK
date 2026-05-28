@@ -1,0 +1,17 @@
+{
+    "name": "Battle.Oop.Combat.Attribute",
+    "rootNamespace": "Battle.Oop.Combat.Attribute",
+    "references": [
+        "Battle.Abstractions",
+        "Battle.Oop.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

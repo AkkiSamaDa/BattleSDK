@@ -2,7 +2,7 @@
     "name": "Battle.Input.UnityInput",
     "rootNamespace": "Battle.Input.UnityInput",
     "references": [
-        "Battle.Core"
+        "Battle.Abstractions"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

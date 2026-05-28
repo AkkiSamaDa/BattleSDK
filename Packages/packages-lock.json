@@ -1,5 +1,11 @@
 {
   "dependencies": {
+    "com.battle.abstractions": {
+      "version": "file:../LocalPackages/com.battle.abstractions",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {}
+    },
     "com.battle.combat.attribute": {
       "version": "file:../LocalPackages/com.battle.combat.attribute",
       "depth": 0,
@@ -21,20 +27,6 @@
         "com.unity.entities": "1.4.5",
         "com.unity.burst": "1.8.18",
         "com.unity.collections": "2.5.1"
-      }
-    },
-    "com.battle.combat.hitbox": {
-      "version": "file:../LocalPackages/com.battle.combat.hitbox",
-      "depth": 0,
-      "source": "local",
-      "dependencies": {
-        "com.battle.core": "0.1.0",
-        "com.battle.ecs.movement": "0.1.0",
-        "com.battle.combat.attribute": "0.1.0",
-        "com.unity.entities": "1.4.5",
-        "com.unity.burst": "1.8.18",
-        "com.unity.collections": "2.5.1",
-        "com.unity.mathematics": "1.3.2"
       }
     },
     "com.battle.combat.skill": {
@@ -61,12 +53,79 @@
         "com.unity.collections": "2.5.1"
       }
     },
-    "com.battle.ecs.movement": {
-      "version": "file:../LocalPackages/com.battle.ecs.movement",
+    "com.battle.dots.combat.attribute": {
+      "version": "file:../LocalPackages/com.battle.dots.combat.attribute",
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "com.battle.core": "1.0.0",
+        "com.battle.abstractions": "file:../com.battle.abstractions",
+        "com.battle.dots.core": "1.0.0",
+        "com.unity.entities": "1.4.5",
+        "com.unity.burst": "1.8.18",
+        "com.unity.mathematics": "1.3.2",
+        "com.unity.collections": "2.5.1"
+      }
+    },
+    "com.battle.dots.combat.buff": {
+      "version": "file:../LocalPackages/com.battle.dots.combat.buff",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.battle.abstractions": "file:../com.battle.abstractions",
+        "com.battle.dots.core": "0.1.0",
+        "com.unity.entities": "1.4.5",
+        "com.unity.burst": "1.8.18",
+        "com.unity.collections": "2.5.1"
+      }
+    },
+    "com.battle.dots.combat.hitbox": {
+      "version": "file:../LocalPackages/com.battle.dots.combat.hitbox",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.battle.abstractions": "file:../com.battle.abstractions",
+        "com.battle.dots.core": "0.1.0",
+        "com.battle.dots.movement": "0.1.0",
+        "com.battle.dots.combat.attribute": "0.1.0",
+        "com.unity.entities": "1.4.5",
+        "com.unity.burst": "1.8.18",
+        "com.unity.collections": "2.5.1",
+        "com.unity.mathematics": "1.3.2"
+      }
+    },
+    "com.battle.dots.combat.skill": {
+      "version": "file:../LocalPackages/com.battle.dots.combat.skill",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.battle.abstractions": "file:../com.battle.abstractions",
+        "com.battle.dots.core": "0.1.0",
+        "com.battle.dots.movement": "1.0.0",
+        "com.battle.dots.combat.hitbox": "0.1.0",
+        "com.unity.entities": "1.4.5",
+        "com.unity.burst": "1.8.18",
+        "com.unity.collections": "2.5.1"
+      }
+    },
+    "com.battle.dots.core": {
+      "version": "file:../LocalPackages/com.battle.dots.core",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.battle.abstractions": "file:../com.battle.abstractions",
+        "com.unity.entities": "1.4.5",
+        "com.unity.burst": "1.8.18",
+        "com.unity.mathematics": "1.3.2",
+        "com.unity.collections": "2.5.1"
+      }
+    },
+    "com.battle.dots.movement": {
+      "version": "file:../LocalPackages/com.battle.dots.movement",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.battle.abstractions": "file:../com.battle.abstractions",
+        "com.battle.dots.core": "1.0.0",
         "com.unity.entities": "1.4.5",
         "com.unity.burst": "1.8.18",
         "com.unity.mathematics": "1.3.2",
@@ -79,6 +138,63 @@
       "source": "local",
       "dependencies": {
         "com.battle.core": "0.1.0"
+      }
+    },
+    "com.battle.oop.combat.attribute": {
+      "version": "file:../LocalPackages/com.battle.oop.combat.attribute",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.battle.abstractions": "1.0.0",
+        "com.battle.oop.core": "1.0.0"
+      }
+    },
+    "com.battle.oop.combat.buff": {
+      "version": "file:../LocalPackages/com.battle.oop.combat.buff",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.battle.abstractions": "0.1.0",
+        "com.battle.oop.core": "0.1.0"
+      }
+    },
+    "com.battle.oop.combat.hitbox": {
+      "version": "file:../LocalPackages/com.battle.oop.combat.hitbox",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.battle.abstractions": "0.1.0",
+        "com.battle.oop.core": "0.1.0",
+        "com.battle.oop.movement": "0.1.0",
+        "com.battle.oop.combat.attribute": "0.1.0"
+      }
+    },
+    "com.battle.oop.combat.skill": {
+      "version": "file:../LocalPackages/com.battle.oop.combat.skill",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.battle.abstractions": "0.1.0",
+        "com.battle.oop.core": "0.1.0",
+        "com.battle.oop.movement": "0.1.0",
+        "com.battle.oop.combat.hitbox": "0.1.0"
+      }
+    },
+    "com.battle.oop.core": {
+      "version": "file:../LocalPackages/com.battle.oop.core",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.battle.abstractions": "file:../com.battle.abstractions"
+      }
+    },
+    "com.battle.oop.movement": {
+      "version": "file:../LocalPackages/com.battle.oop.movement",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.battle.abstractions": "1.0.0",
+        "com.battle.oop.core": "1.0.0"
       }
     },
     "com.battle.presentation.viewbridge": {
@@ -113,7 +229,7 @@
       }
     },
     "com.ivanmurzak.unity.mcp": {
-      "version": "0.66.0",
+      "version": "0.69.1",
       "depth": 0,
       "source": "registry",
       "dependencies": {

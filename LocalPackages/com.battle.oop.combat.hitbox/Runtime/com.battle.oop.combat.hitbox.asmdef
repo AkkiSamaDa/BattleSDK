@@ -1,0 +1,19 @@
+{
+    "name": "Battle.Oop.Combat.Hitbox",
+    "rootNamespace": "Battle.Oop.Combat.Hitbox",
+    "references": [
+        "Battle.Abstractions",
+        "Battle.Oop.Core",
+        "Battle.Oop.Movement",
+        "Battle.Oop.Combat.Attribute"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

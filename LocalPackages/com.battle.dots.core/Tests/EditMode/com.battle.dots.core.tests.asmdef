@@ -1,0 +1,40 @@
+{
+    "name": "Battle.Dots.Core.Tests",
+    "rootNamespace": "Battle.Dots.Core.Tests",
+    "references": [
+        "Battle.Abstractions",
+        "Battle.Dots.Core",
+        "Battle.Sync.Local",
+        "Battle.Dots.Movement",
+        "Battle.Dots.Combat.Attribute",
+        "Battle.Dots.Combat.Skill",
+        "Battle.Dots.Combat.Buff",
+        "Battle.Dots.Combat.Hitbox",
+        "Battle.Oop.Core",
+        "Battle.Oop.Movement",
+        "Battle.Oop.Combat.Attribute",
+        "Battle.Oop.Combat.Skill",
+        "Battle.Oop.Combat.Buff",
+        "Battle.Oop.Combat.Hitbox",
+        "Unity.Entities",
+        "Unity.Collections",
+        "Unity.Mathematics",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -2,9 +2,10 @@
     "name": "Battle.Sync.Local",
     "rootNamespace": "Battle.Sync.Local",
     "references": [
-        "Battle.Core",
-        "Battle.Combat.Buff",
-        "Battle.Combat.Skill",
+        "Battle.Abstractions",
+        "Battle.Dots.Core",
+        "Battle.Dots.Combat.Buff",
+        "Battle.Dots.Combat.Skill",
         "Unity.Entities",
         "Unity.Collections"
     ],

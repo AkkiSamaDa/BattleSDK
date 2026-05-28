@@ -1,0 +1,10 @@
+{
+  "name": "com.battle.oop.core",
+  "version": "1.0.0",
+  "displayName": "Battle SDK - OOP Core",
+  "description": "OOP implementation of IBattleWorld: EntityStore, SystemGroup, EventQueue, Bootstrap.",
+  "unity": "2022.3",
+  "dependencies": {
+    "com.battle.abstractions": "file:../com.battle.abstractions"
+  }
+}

@@ -2,8 +2,9 @@
     "name": "Battle.Tools.Debugger",
     "rootNamespace": "Battle.Tools.Debugger",
     "references": [
-        "Battle.Core",
-        "Battle.Combat.Attribute",
+        "Battle.Abstractions",
+        "Battle.Dots.Core",
+        "Battle.Dots.Combat.Attribute",
         "Unity.Entities",
         "Unity.Collections"
     ],

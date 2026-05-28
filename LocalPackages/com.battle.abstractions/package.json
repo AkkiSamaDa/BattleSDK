@@ -1,0 +1,8 @@
+{
+  "name": "com.battle.abstractions",
+  "version": "1.0.0",
+  "displayName": "Battle SDK - Abstractions",
+  "description": "Pure C# interfaces, shared types, fixed-point math, and kernel. No DOTS/Entities dependency.",
+  "unity": "2022.3",
+  "dependencies": {}
+}

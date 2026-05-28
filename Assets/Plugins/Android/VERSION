@@ -1,0 +1,4 @@
+core: 7.5.4
+platform: android
+revision: 81aef5e6e4c9a5642d9404c8d9f6951f360dc6c5
+pkgtype: face_pinch_render
